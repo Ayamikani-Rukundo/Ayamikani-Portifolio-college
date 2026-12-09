@@ -2,15 +2,19 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-function locationValue(value: string | null) {
-  if (!value) return null;
-  let decoded = value;
-  try {
-    decoded = decodeURIComponent(value);
-  } catch {
-    // Keep the original value if the hosting header is not URL-encoded.
+function locationValue(...values: (string | null)[]) {
+  for (const value of values) {
+    if (!value) continue;
+    let decoded = value;
+    try {
+      decoded = decodeURIComponent(value);
+    } catch {
+      // Keep the original value if the hosting header is not URL-encoded.
+    }
+    const cleaned = decoded.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80);
+    if (cleaned) return cleaned;
   }
-  return decoded.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80) || null;
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -56,9 +60,19 @@ export async function POST(request: Request) {
   const { error } = await supabase.from("site_analytics_events").insert({
     session_id: sessionId,
     path,
-    country: locationValue(request.headers.get("x-vercel-ip-country") ?? request.headers.get("cf-ipcountry")),
-    region: locationValue(request.headers.get("x-vercel-ip-country-region")),
-    city: locationValue(request.headers.get("x-vercel-ip-city")),
+    country: locationValue(
+      request.headers.get("x-vercel-ip-country"),
+      request.headers.get("cf-ipcountry"),
+    ),
+    region: locationValue(
+      request.headers.get("x-vercel-ip-country-region"),
+      request.headers.get("cf-region"),
+      request.headers.get("cf-region-code"),
+    ),
+    city: locationValue(
+      request.headers.get("x-vercel-ip-city"),
+      request.headers.get("cf-ipcity"),
+    ),
   });
 
   if (error) {

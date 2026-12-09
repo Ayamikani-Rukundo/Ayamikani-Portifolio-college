@@ -161,9 +161,7 @@ create policy "Authenticated users can read analytics"
   on public.site_analytics_events for select to authenticated
   using (auth.uid() is not null);
 drop policy if exists "Authenticated users can prune analytics" on public.site_analytics_events;
-create policy "Authenticated users can prune analytics"
-  on public.site_analytics_events for delete to authenticated
-  using (auth.uid() is not null);
+revoke delete on public.site_analytics_events from anon, authenticated;
 
 grant usage on schema public to anon, authenticated;
 grant select on public.profile, public.social_links, public.projects, public.activities
@@ -175,7 +173,7 @@ grant insert, update, delete on public.profile, public.social_links, public.proj
 grant insert, update, delete on public.certificates to authenticated;
 grant insert, update, delete on public.gallery_items to authenticated;
 grant insert on public.site_analytics_events to anon;
-grant select, delete on public.site_analytics_events to authenticated;
+grant select on public.site_analytics_events to authenticated;
 grant usage, select on sequence public.site_analytics_events_id_seq to anon, authenticated;
 
 do $realtime$

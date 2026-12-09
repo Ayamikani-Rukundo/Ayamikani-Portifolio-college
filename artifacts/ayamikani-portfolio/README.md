@@ -61,6 +61,8 @@ To add the certificate library to an existing Supabase project, run [`supabase/c
 
 To add the photo gallery to an existing Supabase project, run [`supabase/gallery-migration.sql`](supabase/gallery-migration.sql) in the SQL Editor. The migration is safe to rerun and adds support for multiple ordered images per post while preserving each existing photo as that post’s first image. If you have not already applied the certificate migration, run [`supabase/certificates-migration.sql`](supabase/certificates-migration.sql) as well. Do not rerun the full schema on an existing project. Deploy the app changes and use **Admin → Gallery** to create event-style posts with multiple photos, a date, and a caption; visitors can browse each post’s images in the viewer.
 
+For an existing Supabase project, rerun [`supabase/analytics-migration.sql`](supabase/analytics-migration.sql) when deploying analytics updates. The dashboard retains and paginates all recorded page views; its visitor, page, and location summaries are for the last 30 days. City-level locations are estimates from Vercel or Cloudflare request headers, so VPNs and provider geolocation limits can make them imprecise. IP addresses are not stored.
+
 The site starts in dark mode. Use the theme control in the public navigation or admin header to switch to light mode; the choice is saved in the current browser.
 
 On the first full page visit in a browser session, a short animated opening screen appears once. Moving between pages does not replay it. Use the **Admin** button in the header to open the private sign-in page. Once an avatar is uploaded and saved in the admin profile, it replaces the initials mark in the public header/footer and admin workspace.

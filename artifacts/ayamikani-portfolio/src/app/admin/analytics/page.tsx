@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type AnalyticsEvent = {
+  id: number;
   session_id: string;
   path: string;
   country: string | null;
@@ -12,7 +13,10 @@ type AnalyticsEvent = {
   visited_at: string;
 };
 
+const analyticsPageSize = 1000;
+const historyPageSize = 25;
 const timeZone = "Africa/Kigali";
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 const dayKeyFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone,
   year: "numeric",
@@ -40,22 +44,70 @@ function shiftDayKey(dayKey: string, offset: number) {
   return date.toISOString().slice(0, 10);
 }
 
-export default async function AdminAnalyticsPage() {
+function formatCountry(country: string | null) {
+  if (!country) return null;
+  if (!/^[A-Z]{2}$/.test(country)) return country;
+  return countryNames.of(country) ?? country;
+}
+
+function formatLocation(event: AnalyticsEvent) {
+  return [event.city, event.region, formatCountry(event.country)].filter(Boolean).join(", ");
+}
+
+export default async function AdminAnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ historyPage?: string }>;
+}) {
   if (!isSupabaseConfigured) return <SetupNeeded />;
 
   const supabase = await createSupabaseServerClient();
+  const { historyPage: requestedPageValue } = await searchParams;
   const todayKey = getDayKey(new Date());
   const since = new Date(`${shiftDayKey(todayKey, -29)}T00:00:00+02:00`);
-
-  await supabase.from("site_analytics_events").delete().lt("visited_at", since.toISOString());
-  const { data, error } = await supabase
+  const { count: totalViews, error: countError } = await supabase
     .from("site_analytics_events")
-    .select("session_id, path, country, region, city, visited_at")
-    .gte("visited_at", since.toISOString())
-    .order("visited_at", { ascending: false })
-    .limit(10000);
+    .select("id", { count: "exact", head: true });
 
-  const events = (data ?? []) as AnalyticsEvent[];
+  const viewCount = totalViews ?? 0;
+  const requestedPage = requestedPageValue && /^[1-9]\d*$/.test(requestedPageValue)
+    ? Number(requestedPageValue)
+    : 1;
+  const totalHistoryPages = Math.max(1, Math.ceil(viewCount / historyPageSize));
+  const historyPage = Number.isSafeInteger(requestedPage)
+    ? Math.min(requestedPage, totalHistoryPages)
+    : 1;
+  const historyStart = (historyPage - 1) * historyPageSize;
+  const historyResult = await supabase
+    .from("site_analytics_events")
+    .select("id, session_id, path, country, region, city, visited_at")
+    .order("visited_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(historyStart, historyStart + historyPageSize - 1);
+
+  const events: AnalyticsEvent[] = [];
+  let analyticsError = countError ?? historyResult.error;
+  let analyticsStart = 0;
+  while (!analyticsError) {
+    const { data, error } = await supabase
+      .from("site_analytics_events")
+      .select("id, session_id, path, country, region, city, visited_at")
+      .gte("visited_at", since.toISOString())
+      .order("visited_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(analyticsStart, analyticsStart + analyticsPageSize - 1);
+    if (error) {
+      analyticsError = error;
+      break;
+    }
+
+    const page = (data ?? []) as AnalyticsEvent[];
+    events.push(...page);
+    if (page.length < analyticsPageSize) break;
+    analyticsStart += analyticsPageSize;
+  }
+
+  const historyEvents = (historyResult.data ?? []) as AnalyticsEvent[];
   const sessions = new Set(events.map((event) => event.session_id));
   const todayViews = events.filter((event) => getDayKey(event.visited_at) === todayKey).length;
 
@@ -73,7 +125,8 @@ export default async function AdminAnalyticsPage() {
   const locationSessions = new Map<string, Set<string>>();
   for (const event of events) {
     pageCounts.set(event.path, (pageCounts.get(event.path) ?? 0) + 1);
-    const location = [event.city, event.region, event.country].filter(Boolean).join(", ") || "Location unavailable";
+    const location = formatLocation(event);
+    if (!location) continue;
     const sessionsAtLocation = locationSessions.get(location) ?? new Set<string>();
     sessionsAtLocation.add(event.session_id);
     locationSessions.set(location, sessionsAtLocation);
@@ -85,11 +138,11 @@ export default async function AdminAnalyticsPage() {
     .slice(0, 6);
 
   return <AdminShell path="/admin/analytics"><div className="admin-content analytics-content">
-    <AdminPageHeading eyebrow="Audience" title="Analytics" description="Visits over the last 30 days. Times are shown in Kigali time (Africa/Kigali)." />
-    {error ? <section className="admin-card analytics-setup"><h2>Analytics needs one setup step</h2><p>Run the <code>analytics-migration.sql</code> script from the portfolio Supabase folder, then refresh this page.</p></section> : <>
+    <AdminPageHeading eyebrow="Audience" title="Analytics" description="Visit summaries cover the last 30 days. All recorded page views are retained. Times are shown in Kigali time (Africa/Kigali)." />
+    {analyticsError ? <section className="admin-card analytics-setup"><h2>Analytics could not be loaded</h2><p>Check that Supabase is available and that the <code>analytics-migration.sql</code> migration has been applied, then refresh this page.</p></section> : <>
       <div className="admin-grid analytics-stats">
         <div className="stat"><b>{sessions.size.toLocaleString()}</b><span>Visitor sessions · 30 days</span></div>
-        <div className="stat"><b>{events.length.toLocaleString()}</b><span>Page views · 30 days</span></div>
+        <div className="stat"><b>{viewCount.toLocaleString()}</b><span>Page views · all time</span></div>
         <div className="stat"><b>{todayViews.toLocaleString()}</b><span>Page views · today</span></div>
       </div>
 
@@ -104,17 +157,24 @@ export default async function AdminAnalyticsPage() {
       </section>
 
       <div className="analytics-columns">
-        <section className="admin-card analytics-panel"><div className="eyebrow">Most visited</div><h2>Popular pages</h2>
+        <section className="admin-card analytics-panel"><div className="eyebrow">Most visited · last 30 days</div><h2>Popular pages</h2>
           {topPages.length ? <div className="analytics-list">{topPages.map(([path, count]) => <div className="analytics-list-row" key={path}><code>{path}</code><strong>{count}</strong></div>)}</div> : <p className="analytics-empty">Page views will appear here as people visit.</p>}
         </section>
-        <section className="admin-card analytics-panel"><div className="eyebrow">Visitor sessions by location</div><h2>Where visits come from</h2>
+        <section className="admin-card analytics-panel"><div className="eyebrow">Visitor sessions · last 30 days</div><h2>Where visits come from</h2>
           {topLocations.length ? <div className="analytics-list">{topLocations.map(([location, count]) => <div className="analytics-list-row" key={location}><span>{location}</span><strong>{count}</strong></div>)}</div> : <p className="analytics-empty">Your hosting provider may not supply location data.</p>}
         </section>
       </div>
 
-      <section className="admin-card analytics-panel"><div className="eyebrow">Recent activity</div><h2>Latest page views</h2>
-        {events.length ? <div className="analytics-list analytics-recent">{events.slice(0, 12).map((event, index) => <div className="analytics-list-row" key={`${event.visited_at}-${index}`}><span><code>{event.path}</code><small>{[event.city, event.country].filter(Boolean).join(", ") || "Location unavailable"}</small></span><time dateTime={event.visited_at}>{timeFormatter.format(new Date(event.visited_at))}</time></div>)}</div> : <p className="analytics-empty">No visits recorded yet.</p>}
+      <section className="admin-card analytics-panel"><div className="eyebrow">Retained history</div><h2>All page views</h2>
+        {historyEvents.length ? <div className="analytics-list analytics-recent">{historyEvents.map((event) => <div className="analytics-list-row" key={event.id}><span><code>{event.path}</code><small>{formatLocation(event) || "Location unavailable"}</small></span><time dateTime={event.visited_at}>{timeFormatter.format(new Date(event.visited_at))}</time></div>)}</div> : <p className="analytics-empty">No visits recorded yet.</p>}
+        <div className="analytics-pagination">
+          <span>Showing {viewCount ? historyStart + 1 : 0}–{Math.min(historyStart + historyEvents.length, viewCount)} of {viewCount.toLocaleString()} page views</span>
+          {totalHistoryPages > 1 && <nav aria-label="Page view history pagination">
+            {historyPage > 1 ? <a href={historyPage === 2 ? "/admin/analytics" : `/admin/analytics?historyPage=${historyPage - 1}`}>Newer</a> : <span aria-disabled="true">Newer</span>}
+            {historyPage < totalHistoryPages ? <a href={`/admin/analytics?historyPage=${historyPage + 1}`}>Older</a> : <span aria-disabled="true">Older</span>}
+          </nav>}
+        </div>
       </section>
-      <p className="analytics-privacy">Visitor sessions use a temporary ID stored only for this browser tab. IP addresses and browser details are not saved in this report. Location depends on hosting-provider data.</p>
+      <p className="analytics-privacy">Visitor sessions use a temporary ID stored only for this browser tab. IP addresses and browser details are not saved. City-level locations are estimates supplied by the hosting provider and may be imprecise.</p>
     </>}</div></AdminShell>;
 }

@@ -361,6 +361,10 @@ html[data-show-opening-loader="true"] .opening-loader { display:grid; animation:
 .analytics-list-row code { overflow:hidden; color:var(--ink); font:11px var(--mono); text-overflow:ellipsis; white-space:nowrap; }
 .analytics-list-row small,.analytics-list-row time { color:var(--muted); font:10px var(--mono); }
 .analytics-list-row strong { font:600 13px var(--mono); }
+.analytics-pagination { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; color:var(--muted); font:10px var(--mono); }
+.analytics-pagination nav { display:flex; gap:14px; }
+.analytics-pagination a { color:var(--blue); }
+.analytics-pagination [aria-disabled="true"] { opacity:.45; }
 .analytics-empty,.analytics-privacy { color:var(--muted); font-size:12px; line-height:1.6; }
 .analytics-privacy { margin-top:26px; }
 .analytics-setup h2 { margin:0 0 8px; font:600 22px var(--serif); }

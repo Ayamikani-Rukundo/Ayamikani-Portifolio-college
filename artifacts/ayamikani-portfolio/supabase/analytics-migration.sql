@@ -1,4 +1,4 @@
--- Run once in the Supabase SQL Editor for an existing portfolio project.
+-- Run in the Supabase SQL Editor for an existing portfolio project.
 -- Stores page views without IP addresses or browser fingerprints.
 
 begin;
@@ -37,12 +37,10 @@ create policy "Authenticated users can read analytics"
   using (auth.uid() is not null);
 
 drop policy if exists "Authenticated users can prune analytics" on public.site_analytics_events;
-create policy "Authenticated users can prune analytics"
-  on public.site_analytics_events for delete to authenticated
-  using (auth.uid() is not null);
+revoke delete on public.site_analytics_events from anon, authenticated;
 
 grant insert on public.site_analytics_events to anon;
-grant select, delete on public.site_analytics_events to authenticated;
+grant select on public.site_analytics_events to authenticated;
 grant usage, select on sequence public.site_analytics_events_id_seq to anon, authenticated;
 
 commit;
