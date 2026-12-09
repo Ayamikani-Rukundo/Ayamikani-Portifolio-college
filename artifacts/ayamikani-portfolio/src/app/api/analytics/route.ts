@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 function locationValue(...values: (string | null)[]) {
@@ -53,9 +53,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (user) return new Response(null, { status: 204 });
+  const supabase = await createSupabasePublicClient();
 
   const { error } = await supabase.from("site_analytics_events").insert({
     session_id: sessionId,
