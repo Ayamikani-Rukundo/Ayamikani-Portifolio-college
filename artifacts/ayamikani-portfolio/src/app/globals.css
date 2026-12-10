@@ -287,7 +287,7 @@ html[data-show-opening-loader="true"] .opening-loader { display:grid; animation:
 .opening-loader:before,.opening-loader:after { content:""; position:absolute; z-index:-1; width:min(80vw,760px); aspect-ratio:1; border-radius:50%; pointer-events:none; }
 .opening-loader:before { top:-62%; left:-25%; background:radial-gradient(circle,rgba(4,180,134,.32),transparent 68%); }
 .opening-loader:after { right:-28%; bottom:-67%; background:radial-gradient(circle,rgba(85,197,216,.25),transparent 68%); }
-.loader-orbit { position:relative; width:min(70vw,380px); aspect-ratio:1; margin-top:-48px; animation:loader-turn 7s linear infinite; }
+.loader-orbit { position:relative; width:min(62vw,320px); aspect-ratio:1; margin-top:-36px; animation:loader-turn 7s linear infinite; }
 .loader-orbit:before,.loader-orbit:after { content:""; position:absolute; inset:11%; border:1px solid rgba(255,255,255,.16); border-radius:50%; transform:rotate(36deg) scaleY(.66); }
 .loader-orbit:after { inset:2%; border-color:rgba(240,210,106,.48); transform:rotate(-34deg) scaleY(.76); }
 .loader-disc { position:absolute; width:64%; aspect-ratio:1; border-radius:50%; mix-blend-mode:screen; }
@@ -301,7 +301,7 @@ html[data-show-opening-loader="true"] .opening-loader { display:grid; animation:
 .loader-caption { position:absolute; left:24px; right:24px; bottom:14%; display:grid; justify-items:center; gap:11px; text-align:center; }
 .loader-kicker,.loader-status,.loader-corner { font:10px var(--mono); letter-spacing:.14em; text-transform:uppercase; }
 .loader-kicker { color:#b6cec2; }
-.loader-caption strong { font:600 clamp(28px,5vw,47px)/1.1 var(--serif); letter-spacing:-.04em; }
+.loader-caption strong { font:600 clamp(26px,4.2vw,40px)/1.1 var(--serif); letter-spacing:-.04em; }
 .loader-status { display:flex; align-items:center; gap:9px; color:#f0d26a; letter-spacing:.1em; }
 .loader-status i { width:7px; height:7px; border-radius:50%; background:#ff665e; box-shadow:0 0 12px #ff665e; animation:loader-pulse .8s ease-in-out infinite alternate; }
 .loader-corner { position:absolute; left:28px; right:28px; display:flex; justify-content:space-between; color:rgba(255,248,255,.72); font-size:9px; }
