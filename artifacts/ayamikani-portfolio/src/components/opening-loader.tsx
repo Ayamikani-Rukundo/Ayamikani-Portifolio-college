@@ -16,7 +16,7 @@ export default function OpeningLoader() {
       </div>
       <div className="loader-caption">
         <span className="loader-kicker">A little patience. A lot of possibility.</span>
-        <strong>Ayamikani’s portfolio</strong>
+        <strong><span>Ayamikani’s</span><em>portfolio</em></strong>
         <span className="sr-only">Loading</span>
         <span className="loader-status"><i /> Loading the good things</span>
       </div>
