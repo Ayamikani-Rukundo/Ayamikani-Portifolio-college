@@ -302,7 +302,7 @@ html[data-show-opening-loader="true"] .opening-loader { display:grid; animation:
 .loader-kicker,.loader-status,.loader-corner { font:10px var(--mono); letter-spacing:.14em; text-transform:uppercase; }
 .loader-kicker { color:#b6cec2; }
 .loader-caption strong { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:0 12px; }
-.loader-caption strong span { font:600 clamp(27px,4vw,38px)/1.1 var(--serif); letter-spacing:-.045em; }
+.loader-caption strong span { font:600 clamp(27px,4vw,38px)/1.1 var(--sans); letter-spacing:-.055em; }
 .loader-caption strong em { color:#75e8d2; font:600 clamp(12px,1.7vw,16px)/1 var(--sans); font-style:normal; letter-spacing:.2em; text-transform:uppercase; }
 .loader-status { display:flex; align-items:center; gap:9px; color:#f0d26a; letter-spacing:.1em; }
 .loader-status i { width:7px; height:7px; border-radius:50%; background:#ff665e; box-shadow:0 0 12px #ff665e; animation:loader-pulse .8s ease-in-out infinite alternate; }
